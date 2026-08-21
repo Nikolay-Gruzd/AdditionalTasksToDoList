@@ -1,61 +1,80 @@
-import {useState} from 'react';
 import './App.css';
-import {Todolist} from './Todolist';
-import {v1} from 'uuid';
+import {TaskType, Todolist} from './Todolist';
+import {AddItemForm} from './AddItemForm';
+import {AppBar, Button, Container, Grid, IconButton, Paper, Toolbar, Typography} from "@mui/material";
+import {Menu} from "@mui/icons-material";
+import {addTodolistAC} from './state/todolists-reducer';
+import {useDispatch, useSelector} from 'react-redux';
+import {AppRootStateType} from './state/store';
 
 export type FilterValuesType = "all" | "active" | "completed";
+export type TodolistType = {
+  id: string
+  title: string
+  filter: FilterValuesType
+}
 
-export const App = () => {
-    let [tasks, setTasks] = useState([
-        {id: v1(), title: "HTML&CSS", isDone: true},
-        {id: v1(), title: "JS", isDone: true},
-        {id: v1(), title: "ReactJS", isDone: false},
-        {id: v1(), title: "Rest API", isDone: false},
-        {id: v1(), title: "GraphQL", isDone: false},
-    ]);
+export type TasksStateType = {
+  [key: string]: Array<TaskType>
+}
 
-    function removeTask(id: string) {
-        let filteredTasks = tasks.filter(t => t.id != id);
-        setTasks(filteredTasks);
-    }
+export function App() {
+  const todolists = useSelector<AppRootStateType, Array<TodolistType>>(state => state.todolists)
+  const tasks = useSelector<AppRootStateType, TasksStateType>(state => state.tasks)
 
-    function addTask(title: string) {
-        let task = {id: v1(), title: title, isDone: false};
-        let newTasks = [task, ...tasks];
-        setTasks(newTasks);
-    }
+  debugger
+  const dispatch = useDispatch();
 
-    // Отфильтрованные таски
-    let [filter, setFilter] = useState<FilterValuesType>("all");
-    const getFilteredTasks = () => {
+  function addTodolist(title: string) {
+    debugger
+    // addTodolistAC(title)
+    dispatch(addTodolistAC(title))
+  }
 
-        let tasksForTodolist;
+  return (
+    <div className="App">
+      <AppBar position="static">
+        <Toolbar>
+          <IconButton edge="start" color="inherit" aria-label="menu">
+            <Menu/>
+          </IconButton>
+          <Typography variant="h6">
+            News
+          </Typography>
+          <Button color="inherit">Login</Button>
+        </Toolbar>
+      </AppBar>
+      <Container fixed>
+        <Grid container style={{padding: "20px"}}>
+          <AddItemForm addItem={addTodolist}/>
+        </Grid>
+        <Grid container spacing={3}>
+          {
+            todolists.map(tl => {
+              let allTodolistTasks = tasks[tl.id];
+              let tasksForTodolist = allTodolistTasks;
 
-        switch (filter) {
-            case "active":
-                tasksForTodolist = tasks.filter(t => !t.isDone)
-                break
-            case "completed":
-                tasksForTodolist = tasks.filter(t => t.isDone)
-                break
-            default:
-                tasksForTodolist = tasks
-        }
-        return tasksForTodolist
-    }
+              if (tl.filter === "active") {
+                tasksForTodolist = allTodolistTasks.filter(t => !t.isDone);
+              }
+              if (tl.filter === "completed") {
+                tasksForTodolist = allTodolistTasks.filter(t => t.isDone);
+              }
 
-    function changeFilter(value: FilterValuesType) {
-        setFilter(value);
-    }
-
-
-    return (
-        <div className="App">
-            <Todolist title="What to learn"
-                      tasks={getFilteredTasks()}
-                      removeTask={removeTask}
-                      changeFilter={changeFilter}
-                      addTask={addTask}/>
-        </div>
-    );
+              return <Grid item key={tl.id}>
+                <Paper style={{padding: "10px"}}>
+                  <Todolist
+                    id={tl.id}
+                    title={tl.title}
+                    tasks={tasksForTodolist}
+                    filter={tl.filter}
+                  />
+                </Paper>
+              </Grid>
+            })
+          }
+        </Grid>
+      </Container>
+    </div>
+  );
 }
