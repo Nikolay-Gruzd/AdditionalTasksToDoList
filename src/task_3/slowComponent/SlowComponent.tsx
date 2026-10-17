@@ -1,4 +1,6 @@
-export const SlowComponent = () => {
+import {memo} from "react";
+
+export const SlowComponent = memo( () => {
   console.log('SlowComponent повторный рендеринг...');
 
   let now = performance.now();
@@ -8,4 +10,4 @@ export const SlowComponent = () => {
   }
 
   return <p>Я очень медленное дерево компонентов.</p>;
-};
+} )
